@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EmployeeStatus {
+  PENDING // ждёт подтверждения ответственного
+  ACTIVE
+  BLOCKED
+}
+
+enum OrderStatus {
+  DRAFT // сотрудник ещё не нажал «Подтвердить»
+  REVIEW // подтверждён, но сотрудник не зарегистрирован
+  CONFIRMED // подтверждён, уходит в столовую
+  ACCEPTED // столовая: «Принято»
+  READY // столовая: «Заказ готов»
+  CANCELLED
+  REPLACED // вместо него оформлен другой заказ
+  EXPIRED // черновик так и не подтвердили
+}
+
+model Employee {
+  id           Int            @id @default(autoincrement())
+  telegramId   BigInt         @unique
+  fullName     String
+  phone        String?
+  status       EmployeeStatus @default(PENDING)
+  awaitingName Boolean        @default(false)
+  createdAt    DateTime       @default(now()) @db.Timestamptz
+  orders       Order[]
+}
+
+model Dish {
+  id           Int         @id @default(autoincrement())
+  name         String      @unique
+  aliases      String[]
+  price        Int // сом
+  portionGrams Int? // если блюдо продаётся порциями по весу
+  containers   Int         @default(0) // контейнеров на одну порцию
+  available    Boolean     @default(true)
+  items        OrderItem[]
+}
+
+model Setting {
+  key   String @id
+  value Int
+}
+
+model Order {
+  id             Int            @id @default(autoincrement())
+  employeeId     Int
+  employee       Employee       @relation(fields: [employeeId], references: [id])
+  status         OrderStatus    @default(DRAFT)
+  version        Int            @default(1) // растёт при каждом изменении состава
+  chatId         BigInt
+  cardMessageId  Int?
+  cardVersion    Int? // какая версия состава показана на карточке
+  foodTotal      Int            @default(0)
+  containerTotal Int            @default(0)
+  replacesId     Int?
+  replaces       Order?         @relation("Replacement", fields: [replacesId], references: [id])
+  replacedBy     Order[]        @relation("Replacement")
+  createdAt      DateTime       @default(now()) @db.Timestamptz
+  updatedAt      DateTime       @default(now()) @updatedAt @db.Timestamptz
+  confirmedAt    DateTime?      @db.Timestamptz
+  remindedAt     DateTime?      @db.Timestamptz
+  sentAt         DateTime?      @db.Timestamptz // передан в столовую
+  cancelSentAt   DateTime?      @db.Timestamptz // столовая узнала об отмене
+  items          OrderItem[]
+  history        OrderHistory[]
+
+  @@index([status])
+  @@index([employeeId, confirmedAt])
+}
+
+// Название и цены копируются: изменение меню не трогает старые заказы.
+model OrderItem {
+  id              Int    @id @default(autoincrement())
+  orderId         Int
+  order           Order  @relation(fields: [orderId], references: [id])
+  dishId          Int
+  dish            Dish   @relation(fields: [dishId], references: [id])
+  name            String
+  price           Int
+  quantity        Int
+  containers      Int
+  containerPrice  Int
+  comment         String @default("")
+  sourceMessageId Int
+
+  @@index([orderId])
+}
+
+model OrderHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id])
+  event     String
+  details   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@index([orderId])
+}
+
+// Защита от повторной обработки одного сообщения Telegram.
+model IncomingMessage {
+  chatId    BigInt
+  messageId Int
+  orderId   Int
+  text      String
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@id([chatId, messageId])
+}

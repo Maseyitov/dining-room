@@ -1,0 +1,17 @@
+{
+  "containerPrice": 15,
+  "dishes": [
+    { "name": "Плов", "price": 250, "containers": 1, "aliases": ["плоф", "полв", "палов"] },
+    { "name": "Шорпо", "price": 220, "containers": 1, "aliases": ["шорпа", "шурпа", "шурпо"] },
+    { "name": "Лагман", "price": 230, "containers": 1, "aliases": ["лагмон"] },
+    { "name": "Борщ", "price": 180, "containers": 1, "aliases": ["борш"] },
+    { "name": "Картофель фри", "price": 100, "portionGrams": 150, "containers": 1, "aliases": ["фри", "картошка фри"] },
+    { "name": "Сосиска в тесте", "price": 60, "aliases": ["сосиска тесте", "сосиска тесто"] },
+    { "name": "Самса с мясом", "price": 90, "aliases": ["самса мясо", "самса мясная"] },
+    { "name": "Самса с курицей", "price": 80, "aliases": ["самса курица", "самса куриная"] },
+    { "name": "Лепёшка", "price": 40, "aliases": ["нан"] },
+    { "name": "Чай", "price": 20, "aliases": ["чая", "чаю", "чаи", "чаев"] },
+    { "name": "Чай с лимоном", "price": 35, "aliases": ["чая с лимоном", "чай лимон"] },
+    { "name": "Кола 0.5 л", "price": 70, "aliases": ["кола", "кока кола", "cola", "coca cola", "кола 0.5"] }
+  ]
+}
